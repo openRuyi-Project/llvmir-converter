@@ -1,7 +1,9 @@
 LLVM_VER ?= 22
+LLVM_INCLUDEDIR := $(shell llvm-config-$(LLVM_VER) --includedir 2>/dev/null)
+LLVM_USE_CODEGEN_LIBRARY_OPTIONS := $(shell grep -qs 'getToolOptions' $(if $(LLVM_INCLUDEDIR),$(LLVM_INCLUDEDIR)/llvm/CodeGen/CommandFlags.h) /usr/lib64/llvm$(LLVM_VER)/include/llvm/CodeGen/CommandFlags.h /usr/include/llvm-$(LLVM_VER)/llvm/CodeGen/CommandFlags.h && echo 1 || echo 0)
 
 llvmir-converter-$(LLVM_VER): llvmir-converter.cpp
-	clang++-${LLVM_VER} -g -O2 llvmir-converter.cpp \
+	clang++-${LLVM_VER} -g -O2 -DLLVMIR_USE_CODEGEN_LIBRARY_OPTIONS=$(LLVM_USE_CODEGEN_LIBRARY_OPTIONS) llvmir-converter.cpp \
 		-I /usr/include/llvm-$(LLVM_VER) \
 		-I /usr/include/llvm-c-$(LLVM_VER) \
 		-I /usr/lib64/llvm$(LLVM_VER)/include \

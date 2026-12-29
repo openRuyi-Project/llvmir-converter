@@ -27,6 +27,12 @@
 #include "llvm/TargetParser/RISCVISAInfo.h"
 #include "llvm/TargetParser/Triple.h"
 #include "llvm/Config/llvm-config.h"
+#ifndef LLVMIR_USE_CODEGEN_LIBRARY_OPTIONS
+#define LLVMIR_USE_CODEGEN_LIBRARY_OPTIONS 0
+#endif
+#if LLVMIR_USE_CODEGEN_LIBRARY_OPTIONS
+#include "llvm/Support/LibraryOptionsContext.h"
+#endif
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -49,7 +55,11 @@ static constexpr size_t VERSION_SCRIPT_ARG_LEN = sizeof("-Wl,--version-script=")
 
 using namespace llvm;
 
+#if LLVMIR_USE_CODEGEN_LIBRARY_OPTIONS
+static cl::LibraryOptionsContext CodeGenOptions;
+#else
 static codegen::RegisterCodeGenFlags CGF;
+#endif
 
 cl::OptionCategory ConverterCat("llvmir-converter Options");
 
@@ -636,7 +646,11 @@ static bool processIR(const std::string &InputPath,
   }
 
   // Get default features from codegen flags (can be set via command line)
+#if LLVMIR_USE_CODEGEN_LIBRARY_OPTIONS
+  std::string FeaturesStr = codegen::getFeaturesStr(CodeGenOptions);
+#else
   std::string FeaturesStr = codegen::getFeaturesStr();
+#endif
   std::string TemplateFeaturesStr;
 
   // Step 2: Load template module if specified
@@ -1211,8 +1225,15 @@ int main(int argc, char **argv) {
   }
   
   cl::HideUnrelatedOptions(ConverterCat);
+#if LLVMIR_USE_CODEGEN_LIBRARY_OPTIONS
+  cl::parseCommandLineOptions(
+      CodeGenOptions, codegen::getToolOptions(),
+      ArrayRef<const char *>(argv, static_cast<size_t>(argc)),
+      "Convert LLVM IR to ELF executable/shared library\n");
+#else
   cl::ParseCommandLineOptions(argc, argv, 
     "Convert LLVM IR to ELF executable/shared library\n");
+#endif
 
   // Handle --version flag
   if (ShowVersion) {
